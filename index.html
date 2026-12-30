@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fanous hifz quest</title>
+<meta name="claude:search" content="A private Quran memorisation game where each mushaf page is a Ramadan lantern. You rate your recitation, lanterns brighten with spaced review and flicker when due, and you track tilawah and daily quests. Night-time Cairo lantern style, a hifz and muraja'ah tracker.">
+<link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@600;700&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: one column; quest first, then tilawah, lantern streets, gear */
+:root{color-scheme:dark;--night:#101a33;--wall:#1a2746;--line:#31406a;--ink:#f3ecdb;--mute:#a9b2cc;--brass:#f2b544;--teal:#46c2b0;--rose:#ef7d6b;--d:'El Messiri',Georgia,serif;--b:'Figtree',system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--night);color:var(--ink);font:16px/1.5 var(--b)}
+main{max-width:620px;margin:auto;padding:16px 16px 60px;display:flex;flex-direction:column;gap:18px}
+h1,h2,h3{font-family:var(--d);margin:0;line-height:1.2}h1{font-size:30px;color:var(--brass)}h2{font-size:20px}
+p{margin:4px 0}.mute{color:var(--mute);font-size:14px}
+section,details{background:var(--wall);border:1px solid var(--line);border-radius:14px;padding:14px}
+button,input,select{font:inherit;color:var(--ink);background:var(--night);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
+button{cursor:pointer}button.go{background:var(--brass);color:#1b1405;border-color:var(--brass);font-weight:600}
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.bar{height:10px;background:var(--night);border-radius:9px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:var(--brass)}
+.task{border-left:3px solid var(--line);padding:4px 0 4px 10px;margin-top:12px}.task.ok{border-color:var(--teal)}
+.street{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:4px;margin-top:8px}
+.lamp{padding:2px 0;background:none;border:0;display:flex;flex-direction:column;align-items:center;font-size:11px;color:var(--mute);font-variant-numeric:tabular-nums}
+.lamp svg{width:28px;height:38px;fill:var(--brass)}
+.l0 svg{fill:#2b3860}.l1 svg{fill-opacity:.3}.l2 svg{fill-opacity:.47}.l3 svg{fill-opacity:.64}.l4 svg{fill-opacity:.82}.l5 svg{filter:drop-shadow(0 0 6px var(--brass))}
+.due svg{stroke:var(--rose);stroke-width:1.6;animation:f 1.6s ease-in-out infinite}@keyframes f{50%{opacity:.5}}
+dialog{background:var(--wall);color:var(--ink);border:1px solid var(--brass);border-radius:16px;width:min(92vw,420px)}dialog::backdrop{background:#000a}
+dialog .col{display:flex;flex-direction:column;gap:8px;margin-top:10px}dialog button{text-align:left}
+summary{cursor:pointer;font-family:var(--d);font-size:18px}
+label{display:block;margin-top:10px;font-size:14px;color:var(--mute)}label input{display:block;width:100%;color:var(--ink)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><symbol id="fn" viewBox="0 0 28 38"><path d="M13 0h2v5l6 5H7l6-5zM6 11h16l3 9-4 12H7L3 20zM9 33h10l2 3H7z"/></symbol></svg>
+<main>
+<header><h1>Fanous</h1><p id="season"></p><p class="mute" id="sync">Opening your city…</p></header>
+<section><h2>Tonight's quest</h2><p class="mute" id="plan"></p><div id="quest"></div></section>
+<section><h2>Tilawah</h2><p id="tilText"></p><div class="bar"><i id="tilBar"></i></div>
+<div class="row"><button data-t="2">+2 pages</button><button data-t="8">+8 pages</button><button data-t="20">+1 juz</button><button data-t="-2">−2</button></div></section>
+<section><h2>City light <span id="pct"></span></h2><div class="bar"><i id="cityBar"></i></div><p class="mute" id="pace"></p></section>
+<div id="streets" style="display:flex;flex-direction:column;gap:12px"></div>
+<details><summary>How to play</summary>
+<p><b>Scout first.</b> Tap a dark lantern, recite the page with the mushaf closed, then check. Start with juz 1–3, about 5 pages a day. Scout juz 26–30 whenever you like.</p>
+<p><b>Rebuild.</b> For a page that is gone, listen, learn it in small chunks, recite each correctly 3 times, then link them.</p>
+<p><b>Revive.</b> Flickering lanterns are due. A clean recitation makes one brighter and moves it further out: 1, 3, 7, 14, then 30 days.</p>
+<p><b>Count mistakes honestly.</b> Every hesitation that needed the mushaf counts. Clean means 0–1, shaky 2–4, lost 5 or more.</p>
+<p><b>Juz gate.</b> When a whole juz reaches three levels of light, recite it to your sheikh and mark it heard.</p>
+<p class="mute">Page numbers follow the 604-page Madinah mushaf. The lanterns track your revision. They do not measure reward, which is with Allah, so this stays private with no leaderboard.</p></details>
+<details><summary>Settings and backup</summary>
+<label>My if-then plan<input id="sPlan" maxlength="140"></label>
+<label>New pages per day<input id="sNew" type="number" min="0" max="5"></label>
+<label>Most revision pages per day<input id="sCap" type="number" min="3" max="60"></label>
+<label>1 Ramadan (change after the sighting)<input id="sRam" type="date"></label>
+<label>Backup text<input id="backup" placeholder="Paste a backup here to restore"></label>
+<div class="row" style="margin-top:8px"><button id="copyB">Copy backup</button><button id="restore">Restore</button><button id="report">Copy weekly report</button></div><p class="mute" id="msg"></p></details>
+</main>
+<dialog id="dlg"><h3 id="dT"></h3><p class="mute" id="dS"></p><div class="col" id="dB"></div><label>Where I stumbled<input id="dN" maxlength="200"></label><div class="row" style="margin-top:10px"><button id="dU">Undo last rating</button><button id="dX">Close</button></div></dialog>
+<script>
+const JUZ={1:[1,21],2:[22,41],3:[42,61],4:[62,81],5:[82,101],26:[502,521],27:[522,541],28:[542,561],29:[562,581],30:[582,604]};
+const MAIN=[];for(let p=1;p<=101;p++)MAIN.push(p);
+const $=id=>document.getElementById(id),GAP=[0,1,3,7,14,30],KEY="fanous-v1";
+const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const today=()=>iso(new Date()),num=s=>{const a=s.split("-").map(Number);return Date.UTC(a[0],a[1]-1,a[2])/864e5},str=n=>new Date(n*864e5).toISOString().slice(0,10),add=(s,n)=>str(num(s)+n);
+const fresh=()=>({p:{},til:{},days:{},gate:{},set:{plan:"After Fajr, at my desk, I open the mushaf and do tonight's quest.",nw:1,cap:10,ram:"2027-02-08"},updated:0});
+let S=fresh(),undo=null,cur=null,ref=null,canWrite=false,busy=false,dirty=false;
+try{const l=JSON.parse(localStorage.getItem(KEY));if(l&&l.p)S=Object.assign(fresh(),l)}catch(e){}
+function save(){S.updated=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}push();render()}
+async function push(){dirty=true;if(!canWrite||busy)return;busy=true;while(dirty){dirty=false;try{await ref.set(JSON.parse(JSON.stringify(S)));$("sync").textContent="Progress saved to your account."}catch(e){$("sync").textContent="Couldn't save online. Kept on this device; copy a backup."}}busy=false}
+const get=n=>S.p[n]||{l:0},isDue=n=>get(n).l>0&&get(n).d<=today(),pages=j=>{const a=[];for(let p=JUZ[j][0];p<=JUZ[j][1];p++)a.push(p);return a},all=()=>Object.keys(JUZ).flatMap(pages),juzOf=n=>Object.keys(JUZ).find(j=>n>=JUZ[j][0]&&n<=JUZ[j][1]);
+function season(){const t=num(today()),r=num(S.set.ram);if(t<r)return{k:"prep",t:`Season 1: Prepare. ${r-t} days to Ramadan.`};if(t<r+30)return{k:"ram",t:`Season 2: Ramadan, day ${t-r+1}. Recite and protect. No new pages.`};if(t<=num("2027-05-31"))return{k:"climb",t:`Season 3: Climb. ${num("2027-05-31")-t} days to finish juz 1–5.`};return{k:"seal",t:"Season 4: Seal. Revise everything and recite to your sheikh."}}
+function rate(n,kind){const o=get(n),t=today(),x=Object.assign({},o);undo={n,prev:S.p[n]?Object.assign({},S.p[n]):null};
+if(o.l===0){if(kind==="clean"){x.l=3;x.d=add(t,GAP[3])}else if(kind==="shaky"){x.l=2;x.d=add(t,1)}else{x.l=1;x.d=add(t,1);x.born=t}}
+else if(kind==="clean"){if(o.d<=t){x.l=Math.min(5,o.l+1);x.d=add(t,GAP[x.l])}}
+else if(kind==="shaky"){x.d=add(t,Math.min(2,GAP[o.l]))}
+else{x.l=1;x.d=add(t,1)}
+x.seen=t;S.p[n]=x;S.days[t]=1;save()}
+function openPage(n){cur=n;const x=get(n);$("dT").textContent=`Page ${n}, juz ${juzOf(n)}`;$("dS").textContent=x.l?`Light ${x.l} of 5. ${x.d<=today()?"Due now.":"Next review "+x.d+". Practising early won't add light."} Recite from memory, then rate.`:"Dark. Recite with the mushaf closed, then choose.";$("dN").value=x.note||"";
+const opts=x.l?[["clean","Clean: 0–1 mistakes"],["shaky","Shaky: 2–4 mistakes"],["lost","Lost: 5 or more"]]:[["clean","I still have it (0–1 mistakes)"],["shaky","I have most of it (2–4)"],["learn","I rebuilt or learned it today"]];
+$("dB").replaceChildren(...opts.map(([k,t],i)=>{const b=document.createElement("button");b.textContent=t;if(!i)b.className="go";b.onclick=()=>{rate(n,k);$("dlg").close()};return b}));$("dU").hidden=!(undo&&undo.n===n);$("dlg").showModal()}
+function lamp(n){const x=get(n),b=document.createElement("button");b.className="lamp l"+x.l+(isDue(n)?" due":"");b.setAttribute("aria-label",`Page ${n}, light ${x.l}${isDue(n)?", due":""}`);b.innerHTML='<svg><use href="#fn"/></svg>'+n;b.onclick=()=>openPage(n);return b}
+function task(title,note,list,done){const d=document.createElement("div");d.className="task"+(done?" ok":"");const h=document.createElement("h3");h.textContent=title;const p=document.createElement("p");p.className="mute";p.textContent=note;d.append(h,p);if(list.length){const g=document.createElement("div");g.className="street";g.append(...list.map(lamp));d.append(g)}return d}
+function render(){const t=today(),s=season();$("season").textContent=s.t;$("plan").textContent=S.set.plan;
+const due=all().filter(isDue).sort((a,b)=>get(a).l-get(b).l||get(a).d.localeCompare(get(b).d));
+const reviewed=all().filter(n=>get(n).seen===t&&get(n).born!==t).length,cap=s.k==="ram"?Math.min(5,S.set.cap):S.set.cap,left=Math.max(0,cap-reviewed),born=all().filter(n=>get(n).born===t).length;
+const q=[];
+q.push(task("1. Revive",due.length?(left?`Weakest first. ${due.length} due, ${Math.min(left,due.length)} left for today.`:`Today's limit reached. ${due.length} can wait for tomorrow.`):"No lantern is due.",due.slice(0,left),!due.length||!left));
+let nt,list=[],ok=false;const next=MAIN.filter(n=>!get(n).l);
+if(s.k==="ram"){nt="Resting for Ramadan.";ok=true}else if(born>=S.set.nw){nt="Done for today.";ok=true}else if(due.length>cap){nt="Locked until the due pile is within your daily limit. Keep what you have first."}else if(!next.length){nt="All of juz 1–5 is lit.";ok=true}else{list=next.slice(0,S.set.nw-born);nt="Open it. If you still have it, say so. If not, rebuild it."}
+q.push(task("2. Light a new lantern",nt,list,ok));
+const td=S.til[t]||0,r=num(S.set.ram),inR=Object.entries(S.til).reduce((a,[d,v])=>a+(num(d)>=r&&num(d)<r+30?v:0),0);
+let goal=s.k==="ram"?Math.ceil(Math.max(0,1208-(inR-td))/Math.max(1,29-(num(t)-r))):s.k==="prep"?(r-num(t)>18?10:20):4;
+q.push(task("3. Tilawah",`${td} of ${goal} pages today.${s.k==="ram"?" About 8 after each prayer.":""}`,[],td>=goal));$("quest").replaceChildren(...q);
+if(s.k==="ram"){$("tilText").textContent=`Khatmah ${Math.min(2,Math.floor(inR/604)+1)} of 2: ${inR} of 1208 pages.`;$("tilBar").style.width=Math.min(100,inR/12.08)+"%"}else{$("tilText").textContent=`${td} pages today.`;$("tilBar").style.width=Math.min(100,goal?td/goal*100:0)+"%"}
+const light=MAIN.reduce((a,n)=>a+get(n).l,0),pc=Math.round(light/505*100);$("pct").textContent=pc+"% of juz 1–5";$("cityBar").style.width=pc+"%";
+const week=[0,1,2,3,4,5,6].filter(i=>S.days[add(t,-i)]).length,rem=MAIN.filter(n=>!get(n).l).length;
+let dl=num("2027-05-31")-Math.max(num(t),0);if(num(t)<r+30)dl-=Math.max(0,r+30-Math.max(num(t),r));
+$("pace").textContent=`${rem} pages still dark. ${rem&&dl>0?`Needed: about ${(Math.ceil(rem/dl*70)/10)} a week. `:""}Nights lit: ${Object.keys(S.days).length} in total, ${week} of the last 7. Missed nights never erase the total.`;
+$("streets").replaceChildren(...Object.keys(JUZ).map(j=>{const d=document.createElement("details");d.open=openSet.has(j);d.ontoggle=()=>d.open?openSet.add(j):openSet.delete(j);const ps=pages(j),lit=ps.filter(n=>get(n).l).length;const sm=document.createElement("summary");sm.textContent=`Juz ${j}${j>5?" (old quarter)":""}: ${lit}/${ps.length} lit${S.gate[j]?", heard by sheikh ★":""}`;const g=document.createElement("div");g.className="street";g.append(...ps.map(lamp));d.append(sm,g);
+if(ps.every(n=>get(n).l>=3)&&!S.gate[j]){const b=document.createElement("button");b.className="go";b.textContent="My sheikh heard this juz";b.onclick=()=>{S.gate[j]=t;save()};d.append(b)}return d}));
+for(const[id,k]of[["sPlan","plan"],["sNew","nw"],["sCap","cap"],["sRam","ram"]])if(document.activeElement!==$(id))$(id).value=S.set[k]}
+const openSet=new Set(["1"]);
+document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{const t=today(),v=Math.max(0,(S.til[t]||0)+Number(b.dataset.t));S.til[t]=v;if(v)S.days[t]=1;save()});
+$("dX").onclick=()=>$("dlg").close();
+$("dU").onclick=()=>{if(undo){if(undo.prev)S.p[undo.n]=undo.prev;else delete S.p[undo.n];undo=null;save();$("dlg").close()}};
+$("dN").onchange=()=>{S.p[cur]=Object.assign({l:0},S.p[cur],{note:$("dN").value});save()};
+$("sPlan").onchange=e=>{S.set.plan=e.target.value;save()};
+$("sNew").onchange=e=>{S.set.nw=Math.min(5,Math.max(0,parseInt(e.target.value)||0));save()};
+$("sCap").onchange=e=>{S.set.cap=Math.min(60,Math.max(3,parseInt(e.target.value)||10));save()};
+$("sRam").onchange=e=>{if(e.target.value){S.set.ram=e.target.value;save()}};
+async function copy(text){try{await navigator.clipboard.writeText(text);$("msg").textContent="Copied."}catch(e){$("backup").value=text;$("backup").select();$("msg").textContent="Select the box text and copy it."}}
+$("copyB").onclick=()=>copy(JSON.stringify(S));
+$("restore").onclick=()=>{try{const x=JSON.parse($("backup").value);if(!x.p||!x.set)throw 0;S=Object.assign(fresh(),x);save();$("msg").textContent="Restored."}catch(e){$("msg").textContent="That isn't a full Fanous backup. Paste the whole copied text."}};
+$("report").onclick=()=>{const t=today(),w=[0,1,2,3,4,5,6].map(i=>add(t,-i));copy(`Hifz week to ${t}: ${w.filter(d=>S.days[d]).length}/7 days, ${w.reduce((a,d)=>a+(S.til[d]||0),0)} tilawah pages, ${MAIN.filter(n=>get(n).l).length}/101 pages of juz 1-5 lit, ${all().filter(isDue).length} due.`)};
+render();
+(async()=>{const local=()=>{$("sync").textContent="Saved on this device only. Copy a backup now and then."};const timer=setTimeout(local,10000);
+try{const db=await window.claude?.use("db"),user=await window.claude?.use("user");if(!db||!user){clearTimeout(timer);return local()}
+ref=db.doc("data/users/"+await user.id()+"/state");const snap=await ref.get();clearTimeout(timer);const d=snap.exists?snap.data():null;
+if(d&&d.updated>S.updated)S=Object.assign(fresh(),JSON.parse(JSON.stringify(d)));canWrite=true;$("sync").textContent="Progress saved to your account.";if(S.updated&&(!d||S.updated>d.updated))push();render()}catch(e){clearTimeout(timer);local()}})();
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)render()});
+</script>
+</body>
+</html>
